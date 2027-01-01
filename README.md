@@ -27,12 +27,14 @@ Com Docker:
 
 ```bash
 cp .env.example .env
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+# Cole a chave gerada em CAMCONTROL_ENCRYPTION_KEY no arquivo .env
 docker compose up --build
 ```
 
 API: http://localhost:8000  
 Documentação: http://localhost:8000/docs  
-Painel: http://localhost:8080
+Painel: http://localhost:8080  \nMediaMTX: RTSP em localhost:8554, HLS em localhost:8888 e WebRTC em localhost:8889
 
 Sem Docker:
 
@@ -67,9 +69,9 @@ docs/          arquitetura
 
 ## Roadmap
 
-1. API de cadastro e health check.
-2. Descoberta ONVIF na LAN.
-3. Gateway de vídeo MediaMTX.
+1. API de cadastro e health check (inicial).
+2. Descoberta ONVIF WS-Discovery na LAN (endpoint inicial).
+3. Gateway MediaMTX adicionado; integração de fontes RTSP por câmera ainda pendente.
 4. Autenticação e armazenamento seguro de segredos.
 5. App Android e acesso remoto.
 6. Testes por modelo de câmera.
