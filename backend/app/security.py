@@ -3,8 +3,11 @@ from cryptography.fernet import Fernet, InvalidToken
 
 _KEY = os.getenv("CAMCONTROL_ENCRYPTION_KEY")
 if not _KEY:
-    _KEY = Fernet.generate_key().decode()  # Development only; changes on restart.
-_cipher = Fernet(_KEY.encode())
+    raise RuntimeError("CAMCONTROL_ENCRYPTION_KEY é obrigatória. Gere uma chave Fernet e configure-a no ambiente.")
+try:
+    _cipher = Fernet(_KEY.encode())
+except Exception as exc:
+    raise RuntimeError("CAMCONTROL_ENCRYPTION_KEY inválida. Gere com Fernet.generate_key().") from exc
 
 def encrypt_secret(value: str) -> str:
     return _cipher.encrypt(value.encode()).decode()
