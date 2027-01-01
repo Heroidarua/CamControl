@@ -1,0 +1,17 @@
+name = "camcontrol"
+main = "cloudflare/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[assets]
+directory = "./web"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/health"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "camcontrol-db"
+database_id = "SUBSTITUA_PELO_ID_DO_D1"
+
+[vars]
+ALLOW_UNAUTHENTICATED = "false"
