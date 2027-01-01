@@ -5,9 +5,11 @@ from .db import Base, engine, get_db
 from .models import Camera
 from .schemas import CameraCreate
 from .security import encrypt_secret
+from .discovery import router as discovery_router
 
 Base.metadata.create_all(bind=engine)
 app = FastAPI(title="CamControl API", version="0.1.0", description="API inicial para gerenciamento de câmeras IP.")
+app.include_router(discovery_router)
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:8080", "http://127.0.0.1:8080"], allow_credentials=True, allow_methods=["GET", "POST", "DELETE"], allow_headers=["*"])
 
 @app.get("/health")
