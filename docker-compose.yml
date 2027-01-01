@@ -1,0 +1,20 @@
+services:
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: sqlite:////data/camcontrol.db
+      CAMCONTROL_ENCRYPTION_KEY: ${CAMCONTROL_ENCRYPTION_KEY}
+    volumes:
+      - camcontrol-data:/data
+    ports:
+      - "127.0.0.1:8000:8000"
+  web:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./web:/usr/share/nginx/html:ro
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - api
+volumes:
+  camcontrol-data:
