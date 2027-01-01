@@ -6,8 +6,6 @@ services:
       CAMCONTROL_ENCRYPTION_KEY: ${CAMCONTROL_ENCRYPTION_KEY:?Configure CAMCONTROL_ENCRYPTION_KEY no arquivo .env}
     volumes:
       - camcontrol-data:/data
-    ports:
-      - "127.0.0.1:8000:8000"
   mediamtx:
     image: bluenviron/mediamtx:1.11.3
     restart: unless-stopped
@@ -22,7 +20,7 @@ services:
   web:
     image: nginx:1.27-alpine
     volumes:
-      - ./web:/usr/share/nginx/html:ro
+      - ./web:/usr/share/nginx/html:ro\n      - ./web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
       - "127.0.0.1:8080:80"
     depends_on:
