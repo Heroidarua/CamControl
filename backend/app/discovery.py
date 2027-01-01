@@ -5,6 +5,7 @@ multicast; use host networking or run the discovery agent directly on the LAN.
 """
 import asyncio
 import socket
+import time
 import uuid
 import xml.etree.ElementTree as ET
 from fastapi import APIRouter, HTTPException, Query
@@ -26,10 +27,9 @@ def _probe(timeout: float) -> list[dict]:
         sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 2)
         sock.settimeout(0.25)
         sock.sendto(envelope, ("239.255.255.250", 3702))
-        loop = asyncio.get_event_loop()
         # Socket timeout is short; total deadline bounds the scan.
-        deadline = loop.time() + timeout
-        while loop.time() < deadline:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
             try:
                 data, addr = sock.recvfrom(65535)
             except socket.timeout:
