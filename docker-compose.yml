@@ -1,6 +1,7 @@
 services:
   api:
     build: ./backend
+    restart: unless-stopped
     environment:
       DATABASE_URL: sqlite:////data/camcontrol.db
       CAMCONTROL_ENCRYPTION_KEY: ${CAMCONTROL_ENCRYPTION_KEY:?Configure CAMCONTROL_ENCRYPTION_KEY no arquivo .env}
@@ -19,8 +20,10 @@ services:
       - "127.0.0.1:8189:8189/udp"
   web:
     image: nginx:1.27-alpine
+    restart: unless-stopped
     volumes:
-      - ./web:/usr/share/nginx/html:ro\n      - ./web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./web:/usr/share/nginx/html:ro
+      - ./web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
       - "127.0.0.1:8080:80"
     depends_on:
