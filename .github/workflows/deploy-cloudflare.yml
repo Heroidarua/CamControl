@@ -1,0 +1,62 @@
+name: Deploy CamControl to Cloudflare
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "cloudflare/**"
+      - "web/**"
+      - "migrations/**"
+      - "wrangler.toml"
+      - ".github/workflows/deploy-cloudflare.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Wrangler
+        run: npm install --global wrangler@4
+
+      - name: Configure D1 database ID
+        env:
+          D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
+        run: |
+          if [ -z "$D1_DATABASE_ID" ]; then
+            echo "Configure o secret CLOUDFLARE_D1_DATABASE_ID no GitHub."
+            exit 1
+          fi
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          path = Path("wrangler.toml")
+          config = path.read_text()
+          placeholder = "SUBSTITUA_PELO_ID_DO_D1"
+          database_id = os.environ["D1_DATABASE_ID"].strip()
+          if placeholder not in config:
+              raise SystemExit("Placeholder do D1 não encontrado em wrangler.toml")
+          path.write_text(config.replace(placeholder, database_id))
+          PY
+
+      - name: Apply D1 migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: wrangler d1 migrations apply camcontrol-db --remote
+
+      - name: Deploy Worker and static panel
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: wrangler deploy
