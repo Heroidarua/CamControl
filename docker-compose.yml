@@ -3,7 +3,7 @@ services:
     build: ./backend
     environment:
       DATABASE_URL: sqlite:////data/camcontrol.db
-      CAMCONTROL_ENCRYPTION_KEY: ${CAMCONTROL_ENCRYPTION_KEY}
+      CAMCONTROL_ENCRYPTION_KEY: ${CAMCONTROL_ENCRYPTION_KEY:?Configure CAMCONTROL_ENCRYPTION_KEY no arquivo .env}
     volumes:
       - camcontrol-data:/data
     ports:
