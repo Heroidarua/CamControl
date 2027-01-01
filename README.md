@@ -4,24 +4,38 @@ Aplicativo para visualizar e administrar câmeras IP, começando por dispositivo
 
 > **Estado:** MVP em desenvolvimento. Compatibilidade com câmeras iCSee varia por modelo e firmware. O CamControl não contorna nuvem/P2P proprietário nem autenticação do fabricante.
 
-## MVP
+## Hospedagem gratuita na Cloudflare (painel + API)
 
-- Cadastro de câmeras por endereço RTSP.
-- Descoberta ONVIF WS-Discovery na rede local.
-- Gateway MediaMTX preparado para RTSP, HLS e WebRTC.
-- Preparação para acesso remoto seguro por gateway com conexão TLS de saída.
-- URLs RTSP criptografadas no banco.
+A implantação Cloudflare publica o painel estático e uma API de gerenciamento usando Workers + D1. As URLs RTSP são armazenadas criptografadas com AES-GCM. Siga o guia completo em [docs/cloudflare-deploy.md](docs/cloudflare-deploy.md).
 
-## Arquitetura
+Resumo:
+1. Criar o banco D1 `camcontrol-db` com `wrangler d1 create camcontrol-db`.
+2. Colocar o ID retornado em `wrangler.toml`.
+3. Aplicar `migrations/0001_create_cameras.sql` com `wrangler d1 migrations apply camcontrol-db --remote`.
+4. Gerar uma chave com `openssl rand -base64 32` e cadastrá-la usando `wrangler secret put CAMCONTROL_ENCRYPTION_KEY`.
+5. Configurar Cloudflare Access para proteger o hostname e publicar com `wrangler deploy`.
 
-- Backend: Python 3.12 + FastAPI.
-- Banco: SQLite em desenvolvimento; PostgreSQL recomendado em produção.
-- Vídeo: MediaMTX.
-- Descoberta: ONVIF WS-Discovery.
-- Android: Kotlin + Jetpack Compose (estrutura inicial).
-- Web: HTML/CSS/JavaScript com Nginx como proxy da API.
+**Importante:** configure o hostname e a política Cloudflare Access antes de disponibilizar o painel. Mantenha `ALLOW_UNAUTHENTICATED=false` e `workers_dev=false`.
 
-## Executar com Docker
+### O que a versão Cloudflare faz
+
+- Serve o painel Web.
+- Mantém cadastro e remoção de câmeras no banco D1.
+- Criptografa as URLs RTSP antes de armazená-las.
+- Protege o acesso por Cloudflare Access.
+
+### O que ainda exige um servidor/agente na rede local
+
+- Descoberta ONVIF multicast.
+- Conexão contínua às fontes RTSP.
+- MediaMTX e retransmissão de vídeo HLS/WebRTC.
+- Acesso remoto ao vídeo por uma conexão de saída segura.
+
+Cloudflare Workers não é um VPS e não executa Docker/MediaMTX como serviço contínuo. O endpoint de descoberta informa essa limitação em vez de simular uma busca bem-sucedida.
+
+## Execução local da arquitetura completa
+
+A arquitetura original com FastAPI e MediaMTX permanece disponível para desenvolvimento local:
 
 ```bash
 cp .env.example .env
@@ -42,38 +56,37 @@ docker compose up --build
 
 A chave Fernet precisa ser persistente. Se for perdida ou trocada, as URLs RTSP já armazenadas não poderão ser descriptografadas.
 
-## Descoberta ONVIF
+## Compatibilidade ONVIF/iCSee
 
-O botão **Procurar câmeras ONVIF** envia um WS-Discovery Probe multicast. O servidor precisa estar na mesma rede local/VLAN das câmeras. Redes Wi-Fi guest, VLANs, firewalls e Docker bridge podem bloquear multicast. Para o primeiro teste, rode o agente/API diretamente no host da mesma LAN.
+A descoberta WS-Discovery exige que o agente/API esteja na mesma rede local/VLAN das câmeras. Wi-Fi guest, VLANs, firewalls e Docker bridge podem bloquear multicast. A descoberta identifica dispositivos ONVIF, mas não confirma RTSP nem credenciais. Algumas câmeras iCSee dependem de P2P proprietário; compatibilidade deve ser verificada por modelo e firmware. Integrações P2P somente por SDK/API oficial autorizada.
 
-A descoberta identifica dispositivos que anunciam ONVIF, mas não confirma que o RTSP esteja habilitado nem que as credenciais estejam corretas.
-
-## Segurança e compatibilidade
+## Segurança
 
 - Não exponha portas RTSP diretamente à internet.
-- Use HTTPS, autenticação forte e autorização antes de liberar acesso remoto.
 - Nunca publique URLs RTSP com credenciais.
-- Algumas câmeras iCSee oferecem ONVIF/RTSP; outras dependem de P2P proprietário. A compatibilidade deve ser verificada por modelo e firmware.
-- Integrações P2P somente por SDK/API oficial autorizada.
-- Este MVP ainda não deve ser usado como serviço público ou de produção.
+- Proteja o painel com Cloudflare Access.
+- Faça backup do D1 e da chave de criptografia.
+- A versão atual ainda não tem isolamento multiusuário nem reprodução de vídeo; não a ofereça como serviço público multiusuário.
 
 ## Estrutura
 
 ```
-backend/       API FastAPI
-web/           painel web e proxy Nginx
-android/       estrutura Android
-docs/          arquitetura
-mediamtx.yml   configuração inicial do gateway de vídeo
+backend/       API FastAPI local
+cloudflare/    Worker API
+migrations/    SQL do banco D1
+web/           painel web
+android/       estrutura Android inicial
+docs/          arquitetura e implantação
+mediamtx.yml   gateway de vídeo local
+wrangler.toml  configuração Cloudflare
 ```
 
 ## Próximas etapas
 
-1. Integração dinâmica de cada câmera RTSP com um path do MediaMTX.
-2. Reprodução de vídeo no painel e no Android.
-3. Autenticação e permissões por usuário/câmera.
-4. Agente local para descoberta e acesso remoto seguro.
-5. Testes com modelos reais, incluindo a câmera iCSee de referência.
+1. Implementar agente local com conexão TLS de saída.
+2. Integrar RTSP ao MediaMTX e reproduzir vídeo no painel.
+3. Implementar usuários, autorização e isolamento de dados.
+4. Integrar o cliente Android e testar com modelos reais.
 
 ## Licença
 
